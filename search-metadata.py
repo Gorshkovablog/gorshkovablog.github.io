@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import sys
 import shutil
 from pathlib import Path
@@ -27,6 +28,20 @@ for page in pages:
         raise ValueError(f"Missing head or unexpected canonical: {page}")
 
     head = head.replace('<meta name="robots" content="noindex,nofollow">', "")
+    if page == site / "index.html":
+        author = {"@id": origin + "/about/#anastasia", "@type": "Person",
+                  "name": "Анастасия Листова (Горшкова)", "url": origin + "/about/"}
+        graph = {"@context": "https://schema.org", "@graph": [
+            {"@type": "WebSite", "@id": url + "#website", "url": url,
+             "name": author["name"], "alternateName": "Анастасия Листова",
+             "inLanguage": "ru-RU", "author": author},
+            {"@type": "WebPage", "@id": url + "#webpage", "url": url,
+             "name": "Анастасия Листова (Горшкова) — официальный сайт",
+             "inLanguage": "ru-RU", "isPartOf": {"@id": url + "#website"},
+             "author": {"@id": author["@id"]}}
+        ]}
+        head = re.sub(r'<script id="home-schema".*?</script>', "", head, flags=re.S)
+        head += '<script id="home-schema" type="application/ld+json">' + json.dumps(graph, ensure_ascii=False) + "</script>"
     if page == about:
         head = re.sub(r"<title>[^<]+</title>", f"<title>{about_title}</title>", head)
         head = re.sub(r'<meta property="og:title" content="[^"]+">',
@@ -41,3 +56,8 @@ for page in pages:
 ElementTree.indent(sitemap)
 ElementTree.ElementTree(sitemap).write(site / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 (site / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {origin}/sitemap.xml\n", encoding="utf-8")
+
+
+builder = Path(__file__).resolve().with_name("image-build")
+subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=builder, check=True)
+subprocess.run(["node", str(builder / "optimize.cjs"), str(site), *map(str, pages)], check=True)
