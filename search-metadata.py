@@ -18,7 +18,7 @@ if overlay.is_dir():
 pages = [site / path for path in ("index.html", "about/index.html", "recipes/index.html")]
 pages.extend(sorted(site.glob("recipes/*/index.html")))
 about = site / "about/index.html"
-about_title = "Анастасия Горшкова (Листова) — биография и семья"
+about_title = "Анастасия Листова (Горшкова) — жена, мама и автор кулинарного блога"
 
 sitemap = ElementTree.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
 for page in pages:
@@ -46,6 +46,41 @@ for page in pages:
         head = re.sub(r"<title>[^<]+</title>", f"<title>{about_title}</title>", head)
         head = re.sub(r'<meta property="og:title" content="[^"]+">',
                       f'<meta property="og:title" content="{about_title}">', head)
+        description = "Анастасия Листова (Горшкова) — жена, мама и кулинарный блогер из Владимира. Домашние рецепты с пошаговыми фотографиями, расчётом КБЖУ и идеями для семейного меню."
+        for attr in ('name="description"', 'property="og:description"'):
+            head = re.sub(f'<meta {attr} content="[^"]*">', f'<meta {attr} content="{description}">', head)
+        intro = """<h1>Анастасия Листова (Горшкова)</h1>
+    <p class="bio-note">Давайте знакомиться!</p>
+    <p class="bio-intro">Меня зовут <strong>Анастасия Листова (Горшкова)</strong>. Я жена, мама двоих детей и автор кулинарного блога. Мне 41 год, я родилась во Владимире и до сих пор здесь живу.</p>
+    <p class="bio-intro">С 2020 года я домохозяйка. Блог вырос из заметок в телефоне, куда я записывала, сколько чего положила, чтобы в следующий раз получилось так же.</p>
+    <p class="bio-intro">Здесь я делюсь рецептами, которые готовлю дома для своей семьи. К каждому рецепту добавляю пошаговые фотографии, а где возможно — калорийность и КБЖУ на порцию.</p>
+    """
+        if 'id="bio-picks"' not in body:
+            start = body.index('<p class="bio-note">Давайте знакомиться!</p>')
+            end = body.index('<ul class="bio-social"', start)
+            body = body[:start] + intro + body[end:]
+            head += """<style>
+.bio .bio-hero h1 + .bio-note{margin-top:20px}
+.bio .bio-hero p.bio-intro{margin-top:14px;max-width:52ch;line-height:1.6}
+#bio-picks{border-top:1px solid #dfd1c1}
+#bio-picks h2{max-width:23ch;text-wrap:balance}
+#bio-picks p{margin:22px 0;line-height:1.6}
+#bio-picks ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+#bio-picks a{display:block;height:100%;padding:22px 26px;background:var(--tint);border-radius:18px;line-height:1.55}
+#bio-picks strong{display:block;font:900 1.3rem/1.3 var(--display);margin-bottom:6px}
+#bio-picks a:hover strong,#bio-picks a:focus-visible strong{text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:4px}
+</style>"""
+            picks = """<section class="bio-wrap bio-section" id="bio-picks">
+<h2>С чего начать знакомство с моей кухней</h2>
+<p>Если вы впервые заглянули ко мне в блог, вот несколько рецептов, с которых можно начать.</p>
+<ul>
+<li><a href="/recipes/ovsyanka-s-syrom-i-yaytsom/"><strong>Овсянка с сыром и яйцом</strong>Для тех, кому надоели сладкие завтраки.</a></li>
+<li><a href="/recipes/kabachkovye-vafli-s-forelyu/"><strong>Кабачковые вафли с форелью</strong>Ещё один способ пристроить дачные кабачки.</a></li>
+<li><a href="/recipes/kuritsa-v-medovo-soevom-souse-s-risom/"><strong>Курица в медово-соевом соусе</strong>Когда хочется чего-нибудь в азиатском стиле.</a></li>
+<li><a href="/recipes/syrniki-s-rikottoi/"><strong>Сырники с рикоттой</strong>К утреннему кофе.</a></li>
+</ul>
+</section>"""
+            body = body.replace('</main>', picks + '</main>', 1)
         profile = re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.S)
         data = json.loads(profile.group(1))
         data["mainEntity"]["alternateName"] = "Анастасия Горшкова"
