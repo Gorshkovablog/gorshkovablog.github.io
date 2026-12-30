@@ -3,12 +3,17 @@
 import json
 import re
 import sys
+import shutil
 from pathlib import Path
 from xml.etree import ElementTree
 
 
 origin = "https://gorshkovablog.github.io"
 site = Path(sys.argv[1])
+# Add new recipes and updated indexes before enumerating canonical URLs.
+overlay = Path(__file__).with_name("site-overlay")
+if overlay.is_dir():
+    shutil.copytree(overlay, site, dirs_exist_ok=True)
 pages = [site / path for path in ("index.html", "about/index.html", "recipes/index.html")]
 pages.extend(sorted(site.glob("recipes/*/index.html")))
 about = site / "about/index.html"
